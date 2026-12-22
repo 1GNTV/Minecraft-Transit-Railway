@@ -11,6 +11,8 @@ import org.mtr.mod.render.WorldTextBatch;
 
 /** Own builder avoids corrupting Minecraft's shared tessellator or addon buffers. */
 public final class ForgeWorldTextBatch {
+    /** World text batching is opt-in on Forge; disabling it keeps addon (JCM) text on the vanilla GraphicsHolder path. */
+    public static final boolean ENABLED = "true".equalsIgnoreCase(System.getProperty("mtr.next.forgeTextBatch", "false"));
     private static final MultiBufferSource.BufferSource SOURCE = MultiBufferSource.immediate(new BufferBuilder(4096));
     private static boolean dirty;
     static { WorldTextBatch.register(ForgeWorldTextBatch::flush); }

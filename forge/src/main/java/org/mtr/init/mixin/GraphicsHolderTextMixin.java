@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GraphicsHolderTextMixin {
     @Shadow @Final private PoseStack matrixStack;
     @Shadow @Final private GuiGraphics drawContext;
-    @Unique private boolean mtr$batchText() { return matrixStack != null && drawContext == null && WorldTextBatch.active(); }
+    @Unique private boolean mtr$batchText() { return ForgeWorldTextBatch.ENABLED && matrixStack != null && drawContext == null && WorldTextBatch.active(); }
     @Inject(method = "drawText(Lorg/mtr/mapping/holder/MutableText;IIIZI)V", at = @At("HEAD"), cancellable = true)
     private void mtr$mutable(MutableText text, int x, int y, int color, boolean shadow, int light, CallbackInfo ci) {
         if (mtr$batchText()) { ForgeWorldTextBatch.draw(text.data, matrixStack, x, y, color, shadow, light); ci.cancel(); }
@@ -29,5 +29,5 @@ public abstract class GraphicsHolderTextMixin {
         if (mtr$batchText()) { ForgeWorldTextBatch.draw(text, matrixStack, x, y, color, shadow, light); ci.cancel(); }
     }
     @Inject(method = {"createVertexConsumer", "drawTextureInWorld", "drawLineInWorld", "renderEntity"}, at = @At("HEAD"))
-    private void mtr$boundary(CallbackInfo ci) { WorldTextBatch.boundary(); }
+    private void mtr$boundary(CallbackInfo ci) { if (ForgeWorldTextBatch.ENABLED) WorldTextBatch.boundary(); }
 }

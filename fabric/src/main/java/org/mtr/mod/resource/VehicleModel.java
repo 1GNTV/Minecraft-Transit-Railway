@@ -4,9 +4,11 @@ import org.mtr.core.serializer.JsonReader;
 import org.mtr.core.serializer.ReaderBase;
 import org.mtr.core.tool.Utilities;
 import org.mtr.libraries.com.google.gson.JsonObject;
+import org.mtr.libraries.it.unimi.dsi.fastutil.objects.Object2ObjectAVLTreeMap;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import org.mtr.mapping.holder.Identifier;
+import org.mtr.mapping.mapper.OptimizedModel;
 import org.mtr.mod.Init;
 import org.mtr.mod.client.CustomResourceLoader;
 import org.mtr.mod.generated.resource.VehicleModelSchema;
@@ -131,7 +133,19 @@ public final class VehicleModel extends VehicleModelSchema {
 						id
 				);
 			} else if (ModelResourceLoader.isSupportedModelResource(modelResource)) {
-				return new DynamicVehicleModel(prepared != null && prepared.meshes() != null ? ModelPreparation.finish(prepared, flipTextureV) : ModelResourceLoader.loadModel(modelResource, textureId, flipTextureV, resourceProvider), textureId, modelProperties, positionDefinitions, id);
+				Object2ObjectAVLTreeMap<String, OptimizedModel.ObjModel> preparedModels = null;
+				if (prepared != null && prepared.meshes() != null) {
+					try {
+						preparedModels = ModelPreparation.finish(prepared, flipTextureV);
+					} catch (RuntimeException | LinkageError | AssertionError e) {
+						// The speculative path uses Mixin accessors that can fail at runtime.
+						Init.LOGGER.warn("[{}] Prepared vehicle model failed; retrying normal loading", modelResource, e);
+					}
+				}
+				if (preparedModels == null || preparedModels.isEmpty()) {
+					preparedModels = ModelResourceLoader.loadModel(modelResource, textureId, flipTextureV, resourceProvider);
+				}
+				return new DynamicVehicleModel(preparedModels, textureId, modelProperties, positionDefinitions, id);
 			} else {
 				Init.LOGGER.error("[{}] Invalid model!", modelResource);
 				return new DynamicVehicleModel(

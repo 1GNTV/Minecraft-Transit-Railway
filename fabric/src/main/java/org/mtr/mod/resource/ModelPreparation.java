@@ -6,6 +6,7 @@ import org.mtr.mapping.holder.Identifier;
 import org.mtr.mapping.holder.Vector3f;
 import org.mtr.mapping.mapper.OptimizedModel;
 import org.mtr.mapping.render.model.RawMesh;
+import org.mtr.mapping.render.obj.AtlasManager;
 import org.mtr.mapping.render.obj.ObjModelLoader;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.Object2ObjectAVLTreeMap;
 import org.mtr.mod.mixin.ModelAtlasAccessor;
@@ -56,7 +57,8 @@ public final class ModelPreparation {
                 String obj=content,mtl=null;
                 if (name.endsWith(".mqo") || name.endsWith(".mqoz")) { var converted=MqoModelConverter.convert(content);obj=converted.getObjContent();mtl=converted.getMtlContent(); }
                 final String convertedMtl=mtl;
-                Map<String,List<RawMesh>> meshes=ObjModelLoader.loadModel(obj,file->convertedMtl!=null?convertedMtl:snapshot.getOrDefault(file,""),file->file.isEmpty()?OptimizedModelWrapper.WHITE_TEXTURE:file.equals("default.png")?texture:CustomResourceTools.getResourceFromSamePath(name,file,"png"),null,true);
+                // Use an empty worker atlas (loadModel applies atlas sprites); the real atlas is applied on the render thread in finish().
+                Map<String,List<RawMesh>> meshes=ObjModelLoader.loadModel(obj,file->convertedMtl!=null?convertedMtl:snapshot.getOrDefault(file,""),file->file.isEmpty()?OptimizedModelWrapper.WHITE_TEXTURE:file.equals("default.png")?texture:CustomResourceTools.getResourceFromSamePath(name,file,"png"),new AtlasManager(),true);
                 long vertices=meshes.values().stream().flatMap(List::stream).mapToLong(mesh->mesh.vertices.size()).sum();
                 if (vertices>200_000 || meshes.isEmpty() || Thread.currentThread().isInterrupted()) return null;
                 if(budget.addAndGet((int)vertices)>500_000){budget.addAndGet(-(int)vertices);return null;}

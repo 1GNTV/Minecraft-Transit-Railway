@@ -12,13 +12,18 @@ import org.mtr.mod.data.VehicleExtension;
 
 /** Actual Minecraft pass frustum. Missing/stale captures fail open; nearby cars keep sound/boarding. */
 public final class TrainVisibility {
-    private static final boolean ENABLED = !"false".equalsIgnoreCase(System.getProperty("mtr.next.visibility", "true"));
+    // Keep the main pass on the legacy vehicle visibility path by default.
+    private static final boolean MAIN_PASS_CULL = Boolean.getBoolean("mtr.next.visibility");
+    private static final boolean SHADOW_FRUSTUM_CULL = !"false".equalsIgnoreCase(System.getProperty("mtr.next.visibility"));
     private static Frustum frustum;
     private static boolean shadows;
     private TrainVisibility() {}
     public static void beginFrame() { frustum = null; }
     public static void capture(Frustum current) { frustum = current; shadows = OptimizedRenderer.renderingShadows(); }
-    private static boolean usable() { return ENABLED && frustum != null && shadows == OptimizedRenderer.renderingShadows(); }
+    private static boolean usable() {
+        return frustum != null && shadows == OptimizedRenderer.renderingShadows()
+                && (shadows ? SHADOW_FRUSTUM_CULL : MAIN_PASS_CULL);
+    }
     // Optional light-pass cull. A margin larger than nearby rail models and
     // platform overhangs prevents aggressive clipping at the shadow frustum.
     // Missing/stale frusta ALWAYS fail open. Default off until shader screenshots
